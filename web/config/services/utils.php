@@ -21,7 +21,13 @@ return [
         dir: 'web/resources/views'
     ),
     CsrfTokenGenerator::class => static fn (IRegistry $r) => new CsrfTokenGenerator(
-        secret: 'secret',
+        secret: (static function () {
+            $key = getenv('CSRF_KEY', local_only:true);
+            if (is_string($key)) {
+                return $key;
+            }
+            return 'no key';
+        })(),
         rand: new Randomizer(new Secure())
     ),
     AssetParser::class => static fn (IRegistry $r) => new AssetParser(
