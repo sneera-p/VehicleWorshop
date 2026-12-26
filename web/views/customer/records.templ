@@ -1,0 +1,289 @@
+package customer
+
+import (
+	"net/url"
+	"strconv"
+	"vwork/web/viewmodels"
+	"vwork/web/views"
+	"vwork/web/views/components"
+	"vwork/web/views/layouts"
+)
+
+templ Records(data viewmodels.Records) {
+	@layouts.Customer(data.Layout, "records") {
+		<div class="dashboard-wrapper">
+			if data.Billing {
+				@components.PageHeader("Invoices", "")
+			} else {
+				@components.PageHeader("Service history", "")
+			}
+			if len(data.Rows)==0 {
+				if data.Billing {
+					@components.Empty("No invoices yet", "Workshop invoices will appear here.")
+				} else {
+					@components.Empty("No service history yet", "Completed repairs will appear here.")
+				}
+			} else {
+				<section class="portal-card record-panel">
+					if data.Billing {
+						<div class="bill-tabs" role="group" aria-label="Invoice status">
+							<button type="button" data-bill-tab="">All</button>
+							<button type="button" data-bill-tab="Outstanding">Unpaid</button>
+							<button type="button" data-bill-tab="Paid">Paid</button>
+						</div>
+					} else {
+						<h2>Service records</h2>
+					}
+					<form class="record-filters" id="records-filter" role="search">
+						<label>
+							Search
+							if data.Billing {
+								<input type="search" name="q" placeholder="Search invoices" aria-label="Search invoices by number, vehicle or service"/>
+							} else {
+								<input type="search" name="q" placeholder="Search services" aria-label="Search repairs by service, vehicle or notes"/>
+							}
+						</label>
+						<label>
+							Vehicle
+							<select name="plate">
+								<option value="">All vehicles</option>
+								for _,plate:=range data.Plates() {
+									<option>{ plate }</option>
+								}
+							</select>
+						</label>
+						if data.Billing {
+							<label hidden>Status<select name="status"><option value="">All statuses</option><option>Outstanding</option><option>Paid</option><option>Unpaid</option><option>Partially Paid</option><option>Overdue</option></select></label>
+						}
+						@components.DateRange()
+						<button type="reset" class="portal-btn">Clear filters</button>
+					</form>
+					<div class="filter-chips"></div>
+					<div class="record-scroll" tabindex="0" role="region" aria-label={ data.Layout.RouteLabel }>
+						<table class={ "portal-table",templ.KV("service-log",!data.Billing) }>
+							<thead>
+								<tr>
+									if data.Billing {
+										<th>Invoice</th>
+									}
+									<th>Date</th>
+									<th>Vehicle</th>
+									<th>Service</th>
+									if !data.Billing {
+										<th>Mechanic</th>
+									}
+									<th class="numeric">Amount</th>
+									if data.Billing {
+										<th>Status</th>
+									}
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody>
+								for _,r:=range data.Rows {
+									<tr data-record={ strconv.Itoa(r.ID) } data-notes={ r.Details } data-day={ r.Day() } data-plate={ r.Plate } data-status={ r.Status() }>
+										if r.Invoice!=nil {
+											<td data-label="Invoice"><a class="portal-link" href={ r.URL() }>{ r.Invoice.Number }</a></td>
+										}
+										<td data-label="Date">{ r.Label() }</td>
+										<td data-label="Vehicle"><div>{ r.Model }<br/><span class="record-plate">{ r.Plate }</span></div></td>
+										<td data-label="Service">
+											if data.Billing {
+												{ r.Service }
+											} else {
+												<a class="service-title" href={ "#service-" + strconv.Itoa(r.ID) }>{ r.Service }</a>
+											}
+										</td>
+										if !data.Billing {
+											<td data-label="Mechanic">{ r.Mechanic }</td>
+										}
+										<td data-label="Amount" class="numeric">
+											{ viewmodels.Money(r.Amount) }
+											if !data.Billing && r.RelatedInvoice!=nil && r.RelatedInvoice.Invoice!=nil {
+												<small>{ r.RelatedInvoice.Invoice.Number }</small>
+											}
+										</td>
+										if r.Invoice!=nil {
+											<td data-label="Status">@paymentBadge(r.Status())</td>
+											<td>
+												<div class="invoice-actions">
+													@payLink(r)
+													<a class="portal-link" href={ r.URL() } aria-label={ "View " + r.Invoice.Number }>View</a> <a class="portal-link" target="_blank" rel="noopener" href={ r.URL() + "/print?print=1" } aria-label={ "Print " + r.Invoice.Number + " in a new tab" }>Print ↗</a>
+												</div>
+											</td>
+										} else {
+											<td><a class="portal-link" href={ "#service-" + strconv.Itoa(r.ID) }>View report →</a></td>
+										}
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+					<p class="record-caption" role="status"></p>
+				</section>
+			}
+		</div>
+		<aside class="context-rail">
+			if data.Billing {
+				<section class="side-card sunset">
+					<span>Outstanding balance</span><strong>{ viewmodels.Money(data.Balance()) }</strong>
+					<span>{ strconv.Itoa(data.Outstanding()) } outstanding</span>
+					if data.Layout.WorkshopPhone!="" {
+						<a class="portal-link" href={ "tel:" + data.Layout.WorkshopPhone }>Contact workshop</a>
+					}
+				</section>
+			}
+			<div id="selected-record"></div>
+			for _,row:=range data.Rows {
+				<template id={ "record-" + strconv.Itoa(row.ID) }>
+					<section class="side-card">
+						if row.Invoice!=nil {
+							<h2>@dashboardIcon("invoice") Selected invoice</h2>
+							@paymentBadge(row.Status())
+							<strong>{ row.Invoice.Number }</strong>
+						} else {
+							<h2>@dashboardIcon("service") Selected service</h2>
+						}
+						<b>{ row.Service }</b><span>{ row.Label() }</span><span>{ row.Model } · { row.Plate }</span>
+						if row.Invoice!=nil {
+							<a class="portal-btn primary" href={ row.URL() }>View invoice ↗</a>
+							<a class="portal-btn" href={ row.URL() + "/print?print=1" } target="_blank" rel="noopener">Print / Save PDF</a>
+						} else {
+							<p>{ row.Details }</p>
+							<a class="portal-btn primary" href={ "#service-" + strconv.Itoa(row.ID) }>View report ↗</a>
+						}
+					</section>
+					if row.RelatedInvoice!=nil && row.RelatedInvoice.Invoice!=nil {
+						<section class="side-card">
+							<h2>@dashboardIcon("invoice") Related invoice</h2>
+							@paymentBadge(row.RelatedInvoice.Status())
+							<strong>{ viewmodels.Money(row.RelatedInvoice.Amount) }</strong>
+							<span>{ row.RelatedInvoice.Invoice.Number }</span>
+							<a class="back-link" href={ row.RelatedInvoice.URL() }>View invoice ↗</a>
+						</section>
+					}
+				</template>
+			}
+			@workshop(data.Layout)
+		</aside>
+		if !data.Billing {
+			for _,record:=range data.Rows {
+				@serviceRecord(record)
+			}
+		}
+	}
+}
+
+templ paymentBadge(status string) {
+	<span class="payment" data-state={ status }>{ status }</span>
+}
+
+templ MissingInvoice(layout viewmodels.CustomerLayout) {
+	@layouts.Customer(layout, "records") {
+		<div class="dashboard-wrapper">
+			@components.PageHeader("Invoice unavailable", "") {
+				<a class="portal-btn" href="/customer/invoices">Back to invoices</a>
+			}
+		</div>
+	}
+}
+
+templ Statement(layout viewmodels.CustomerLayout, r viewmodels.Record, printable bool) {
+	{{ inv := r.Invoice }}
+	if printable {
+		<!DOCTYPE html>
+		<html lang="en">
+			<head>
+				<meta charset="utf-8"/>
+				<meta name="viewport" content="width=device-width, initial-scale=1"/>
+				<title>{ inv.Number }</title>
+				<link rel="stylesheet" href={ views.StaticFile("css/layouts/customer.css") }/>
+				<link rel="stylesheet" href={ views.StaticFile("css/customer/records.css") }/><script type="module" src={ views.StaticFile("ts/customer/records.ts") }></script>
+			</head>
+			<body>
+				<main class="print-sheet">
+					<nav><a class="portal-link" href={ r.URL() }>Back to invoice</a><button type="button" class="portal-btn primary" id="print">Print / Save PDF</button></nav>
+					@invoiceBody(r, layout.CSRF == "")
+				</main>
+			</body>
+		</html>
+	} else {
+		@layouts.Customer(layout, "records") {
+			<div class="dashboard-wrapper">
+				<nav class="statement-actions portal-banner">
+					<a class="portal-link" data-back href="/customer/invoices">← Back to invoices</a>
+				</nav>
+				@invoiceBody(r, layout.CSRF == "")
+			</div>
+			<aside class="context-rail">
+				<section class="side-card">
+					<h2>Invoice actions</h2>
+					@paymentBadge(r.Status())
+					@payLink(r)
+					<a class="portal-btn" href={ r.URL() + "/print?print=1" } target="_blank" rel="noopener" aria-label="Print or save PDF in a new tab">Print / Save PDF ↗</a>
+				</section>
+				<section class="side-card">
+					<h2>Service history</h2>
+					<b>{ r.Service }</b>
+					<span>{ r.Label() }</span>
+					if r.ServiceRecordID > 0 {
+						<a class="back-link" href={ "/customer/history?plate=" + url.QueryEscape(r.Plate) + "#service-" + strconv.Itoa(r.ServiceRecordID) }>View report ↗</a>
+					} else {
+						<a class="back-link" href={ "/customer/history?plate=" + url.QueryEscape(r.Plate) }>View history ↗</a>
+					}
+				</section>
+				@workshop(layout)
+			</aside>
+		}
+	}
+}
+
+templ invoiceBody(r viewmodels.Record, sample bool) {
+	{{ i := r.Invoice }}
+	<article class="portal-card statement">
+		<header><strong>Invoice</strong>@paymentBadge(i.Status)</header>
+		<h1>{ i.Number }</h1>
+		<p>Issued { r.Label() } · Due { i.Due }</p>
+		<div class="bill-meta"><div><h2>Customer</h2>{ i.Name }<br/>{ i.Email }<br/>{ i.Phone }</div><div><h2>Vehicle</h2>{ r.Model } · { r.Plate }<br/>{ i.Trim }<br/>VIN { i.VIN }</div></div>
+		<h3>{ r.Service }</h3>
+		<div class="line-items" role="region" aria-label="Invoice items" tabindex="0">
+			<table class="portal-table">
+				<thead><tr><th>Item</th><th>Qty</th><th class="numeric">Unit price</th><th class="numeric">Amount</th></tr></thead>
+				<tbody>
+					for _,item:=range i.Items {
+						<tr><td>{ item.Description }<small>{ item.Kind }</small></td><td>{ strconv.Itoa(item.Quantity) }</td><td class="numeric">{ viewmodels.Money(item.Price) }</td><td class="numeric">{ viewmodels.Money(item.Price*item.Quantity) }</td></tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<dl>
+			<dt>Subtotal</dt>
+			<dd>{ viewmodels.Money(i.Subtotal) }</dd>
+			if i.Discount>0 {
+				<dt>Discount</dt>
+				<dd>− { viewmodels.Money(i.Discount) }</dd>
+			}
+			<dt>Tax</dt>
+			<dd>{ viewmodels.Money(i.Tax) }</dd>
+			<dt>Total</dt>
+			<dd>{ viewmodels.Money(r.Amount) }</dd>
+			if r.Balance()>0 {
+				if i.PaidAmount>0 {
+					<dt>Already paid</dt>
+					<dd>{ viewmodels.Money(i.PaidAmount) }</dd>
+				}
+				<dt>Balance due</dt>
+				<dd>{ viewmodels.Money(r.Balance()) }</dd>
+			}
+		</dl>
+		if i.Method!="" {
+			<p>Payment method · { i.Method } { i.Reference }</p>
+		}
+		if sample {
+			<small>Sample invoice</small>
+		}
+		if i.Notes!="" {
+			<p>{ i.Notes }</p>
+		}
+	</article>
+}

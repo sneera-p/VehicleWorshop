@@ -1,0 +1,185 @@
+package customer
+
+import (
+	"strconv"
+	"vwork/web/viewmodels"
+	"vwork/web/views/layouts"
+)
+
+templ Booking(data viewmodels.Booking) {
+	@layouts.Customer(data.Layout, "booking") {
+		<div class="dashboard-wrapper" id="booking-page">
+			<a class="back-link booking-back-link" href="/customer/appointments">← My appointments</a>
+			<h1 class="dashboard-heading">Book appointment</h1>
+			<section class="portal-card detail-box booking-empty-state" hidden?={ len(data.Vehicles)>0 }>
+				<h2>No vehicles available</h2>
+				<p>Vehicles already in service can’t be booked. Contact the workshop to register a vehicle.</p>
+				<a class="back-link" href="/customer/vehicles">My vehicles →</a>
+			</section>
+			if len(data.Vehicles)>0 {
+				<form id="appointment-booking-form" novalidate>
+					<ol class="booking-steps" aria-label="Booking steps">
+						for index,label:=range []string{"Vehicle","Date","Service","Review"} {
+							<li><span>{ strconv.Itoa(index+1) }</span>{ label }</li>
+						}
+					</ol>
+					<div class="detail-columns split">
+						<section class="portal-card detail-box" data-step>
+							<h2>Which vehicle needs service?</h2>
+							<select hidden class="booking-vehicle-select" id="booking-vehicle" name="vehicle_id" required>
+								<option value="" selected disabled>Choose a vehicle</option>
+								for _,vehicle:=range data.Vehicles {
+									<option value={ strconv.Itoa(vehicle.ID) } data-model={ vehicle.Model } data-plate={ vehicle.LicensePlate }>
+										{ vehicle.Model } · { vehicle.LicensePlate }
+									</option>
+								}
+							</select>
+							<div class="booking-options">
+								for _,v:=range data.Vehicles {
+									<label>
+										@carIcon()<span><strong>{ v.Model }</strong><small>{ v.LicensePlate } · { v.TrimBadge }</small></span>
+										<input type="radio" name="vehicle-choice" value={ strconv.Itoa(v.ID) }/>
+									</label>
+								}
+							</div>
+							for _,v:=range data.Vehicles {
+								<template id={ "car-" + strconv.Itoa(v.ID) }>
+									{{ image := vehiclePhoto(v.Image) }}
+									if image!="" {
+										<img src={ image } alt={ v.Model } class="vehicle-portrait" title={ v.ImageCredit }/>
+									}
+									<strong>{ v.Model }</strong>
+									<p>{ v.LicensePlate } · { v.Mileage }</p>
+								</template>
+							}
+						</section>
+						<section class="portal-card detail-box" hidden data-step>
+							<div class="booking-calendar-heading">
+								<h2>Appointment date</h2>
+								<div class="booking-calendar-nav">
+									<button type="button" class="calendar-nav-button" data-calendar-prev aria-label="Previous month">
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+											<path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"></path>
+										</svg>
+									</button>
+									<button type="button" class="calendar-nav-button" data-calendar-next aria-label="Next month">
+										<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+											<path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"></path>
+										</svg>
+									</button>
+								</div>
+							</div>
+							<div class="booking-calendar" aria-label="Appointment date calendar">
+								<div class="calendar-month-label" aria-live="polite"></div>
+								<div class="calendar-weekdays" aria-hidden="true">
+									<span>Mon</span>
+									<span>Tue</span>
+									<span>Wed</span>
+									<span>Thu</span>
+									<span>Fri</span>
+									<span>Sat</span>
+									<span>Sun</span>
+								</div>
+								<div class="booking-calendar-grid" role="group" aria-label="Choose appointment date"></div>
+							</div>
+							<input type="hidden" name="appointment_date" id="appointment-date"/>
+							<p class="booking-selected-date" id="booking-selected-date" aria-live="polite">No date selected</p>
+							<button type="button" id="show-selected" class="portal-link" hidden>Return to selected date</button>
+						</section>
+						<section class="portal-card detail-box" hidden data-step>
+							<h2>What does your vehicle need?</h2>
+							<div class="booking-options">
+								for _,kind:=range []string{"Routine service","Repair or inspection","Other"} {
+									<label>@dashboardIcon("service")<strong>{ kind }</strong><input type="radio" name="service-choice" value={ kind }/></label>
+								}
+							</div>
+							<label class="booking-field-label" for="booking-description">Describe the issue or service</label>
+							<textarea
+								id="booking-description"
+								aria-describedby="booking-count"
+								name="description"
+								rows="6"
+								maxlength="2000"
+								placeholder="e.g. Brakes vibrate when stopping"
+								required
+							></textarea>
+							<output id="booking-count" for="booking-description">0 / 2000</output>
+						</section>
+						<section class="portal-card detail-box" hidden data-step>
+							<h2>Review appointment</h2>
+							<p>Check the vehicle, appointment date and service details before confirming.</p>
+							<dl class="detail-list">
+								<dt>Vehicle</dt>
+								<dd data-value="vehicle"></dd>
+								<dt>Date</dt>
+								<dd data-value="date"></dd>
+							</dl>
+							<div class="review-actions"><button type="button" class="portal-link" data-edit="0">Edit vehicle</button><button type="button" class="portal-link" data-edit="1">Edit date</button><button type="button" class="portal-link" data-edit="2">Edit service</button></div>
+							<h3>Service or issue</h3>
+							<p id="review-description"></p>
+							if data.Layout.CSRF=="" {
+								<p>Saved in this tab only. The workshop won’t receive this request.</p>
+							}
+						</section>
+						<aside class="context-rail">
+							<div class="side-card sunset"><h2>Selected vehicle</h2><div id="selected-car" aria-live="polite"></div></div>
+							<section class="side-card booking-summary">
+								<h2>Booking summary</h2>
+								<dl class="detail-list">
+									<dt>Vehicle</dt>
+									<dd data-value="vehicle"></dd>
+									<dt>Date</dt>
+									<dd data-value="date"></dd>
+									<dt>Service</dt>
+									<dd data-value="description"></dd>
+								</dl>
+								<p>The workshop will confirm your appointment time.</p>
+								<p id="booking-feedback" role="alert"></p>
+								<footer>
+									<button type="button" id="booking-back" class="portal-btn">Back</button>
+									<button type="submit" class="portal-btn primary" id="booking-next">Continue →</button>
+								</footer>
+							</section>@workshop(data.Layout)
+						</aside>
+					</div>
+				</form>
+			}
+		</div>
+		@bookingConfirmation()
+		<aside class="context-rail">
+			<section class="side-card sunset">
+				<h2>Visit details</h2>
+				<strong data-value="vehicle"></strong>
+				<span data-value="date"></span>
+			</section>
+			<section class="side-card">
+				<h2>Service notes</h2>
+				<p data-value="description"></p>
+				<a class="back-link" id="booked-vehicle" href="/customer/vehicles">View vehicle ↗</a>
+			</section>
+			@workshop(data.Layout)
+		</aside>
+	}
+}
+
+templ bookingConfirmation() {
+	<article class="portal-card detail-box booking-success" hidden tabindex="-1" id="booking-success">
+		<span class="success-check" aria-hidden="true">✓</span>
+		<h1 class="dashboard-heading">Booking saved</h1>
+		<p>Pending workshop confirmation</p>
+		<dl class="detail-list">
+			<dt>Vehicle</dt>
+			<dd data-value="vehicle"></dd>
+			<dt>Date</dt>
+			<dd data-value="date"></dd>
+			<dt>Service</dt>
+			<dd data-value="description"></dd>
+			<dt>Reference</dt>
+			<dd data-value="reference"></dd>
+		</dl>
+		<footer>
+			<a class="portal-btn" href="/customer/dashboard">Back to dashboard</a>
+			<a class="portal-btn primary" id="view-booking" href="/customer/appointments">View appointments</a>
+		</footer>
+	</article>
+}

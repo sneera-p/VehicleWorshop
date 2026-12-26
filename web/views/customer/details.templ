@@ -1,0 +1,175 @@
+package customer
+
+import (
+	"net/url"
+	"strconv"
+	"vwork/web/viewmodels"
+)
+
+templ vehicleDetails(v viewmodels.Vehicle) {
+	<section class="dashboard-wrapper" data-screen id={ "vehicle-" + strconv.Itoa(v.ID) } hidden>
+		<a class="back-link" href="#content">← My vehicles</a>
+		<header class="detail-heading"><h1 class="dashboard-heading">{ v.Model }</h1><span class="plate-tag">{ v.LicensePlate }</span></header>
+		<div class="detail-columns split">
+			<div class="stack">
+				<article class="portal-card detail-box">
+					{{ image := vehiclePhoto(v.Image) }}
+					if image!="" {
+						<img class="vehicle-portrait" src={ image } alt={ v.Model } title={ v.ImageCredit } loading="lazy"/>
+					}
+					<dl class="detail-list">
+						<dt>Specification</dt>
+						<dd>{ v.TrimBadge }</dd>
+						<dt>Mileage</dt>
+						<dd>{ v.Mileage }</dd>
+						<dt>VIN</dt>
+						<dd>{ v.VIN }</dd>
+					</dl>
+				</article>
+				<article class="portal-card detail-box">
+					<header class="detail-heading"><h2>Recent service history</h2><a class="back-link" href={ "/customer/history?plate=" + url.QueryEscape(v.LicensePlate) }>View all →</a></header>
+					if len(v.Recent)==0 {
+						<p>No completed services yet.</p>
+					}
+					for _,r:=range v.Recent {
+						<a class="detail-row" href={ "/customer/history?plate=" + url.QueryEscape(v.LicensePlate) + "#service-" + strconv.Itoa(r.ID) }>
+							<span>{ r.Label() }</span><strong>{ r.Service }</strong><span>{ viewmodels.Money(r.Amount) } →</span>
+						</a>
+					}
+				</article>
+			</div>
+			<article class="portal-card detail-box">
+				<h2>Current service</h2>
+				if v.InService {
+					if v.Current!=nil {
+						<p>{ v.Current.Description }</p>
+						@progressList(v.Current, false)
+					}
+					<a class="portal-btn primary" href="/customer/overview#tracking">Track service →</a>
+				} else {
+					<p>Available for an appointment</p>
+					<a class="portal-btn primary" href={ "/customer/appointments/book?vehicle_id=" + strconv.Itoa(v.ID) }>Book appointment</a>
+				}
+				for _,invoice:=range v.Outstanding {
+					<h3>Outstanding invoice</h3>
+					<strong>{ viewmodels.Money(invoice.Balance()) }</strong>
+					<span>{ invoice.Invoice.Number }</span>
+					<a class="back-link" href={ invoice.URL() }>View invoice ↗</a>
+				}
+			</article>
+		</div>
+	</section>
+}
+
+templ progressList(s *viewmodels.Service, expanded bool) {
+	<ol class="progress-list" aria-label="Service stages">
+		for _,m:=range s.Milestones {
+			<li
+				data-stage={ m.State() }
+				if m.State()=="active" {
+					aria-current="step"
+				}
+			>
+				<span class="progress-dot" aria-hidden="true">
+					if m.State()=="done" {
+						✓
+					}
+				</span>
+				<div>
+					<strong>{ m.Label }</strong>
+					if expanded && m.Note!="" {
+						<p>{ m.Note }</p>
+					}
+				</div>
+				<span>{ m.Time }</span>
+			</li>
+		}
+	</ol>
+}
+
+templ tracking(s *viewmodels.Service) {
+	<section class="dashboard-wrapper" data-screen id="tracking" hidden>
+		<a class="back-link" href="/customer/appointments">← My appointments</a>
+		<header class="detail-heading">
+			<h1 class="dashboard-heading">Service tracking</h1>
+			if s!=nil {
+				<span class="green-chip">{ s.Status }</span>
+			}
+		</header>
+		if s!=nil {
+			<div class="detail-columns split">
+				<article class="portal-card detail-box">
+					<div class="sunset feature"><h2>{ s.VehicleName }</h2><span>{ s.LicensePlate }</span><p>{ s.Description }</p></div>
+					<h2>Service progress</h2>
+					@progressList(s, true)
+				</article>
+				<article class="portal-card detail-box">
+					<h2>Appointment details</h2>
+					<dl class="detail-list">
+						<dt>Vehicle</dt>
+						<dd>{ s.VehicleName }<br/>{ s.LicensePlate }</dd>
+						<dt>Service</dt>
+						<dd>{ s.Description }</dd>
+						<dt>Checked in</dt>
+						<dd>{ s.Started }</dd>
+						<dt>Reference</dt>
+						<dd>{ s.Reference }</dd>
+					</dl>
+					<a class="portal-btn" href={ "/customer/vehicles#vehicle-" + strconv.Itoa(s.VehicleID) }>View vehicle ↗</a><a class="back-link" href="/customer/profile#notifications">View notifications →</a>
+				</article>
+			</div>
+		} else {
+			<p class="portal-card detail-box">No vehicle is currently in service.</p>
+		}
+	</section>
+}
+
+templ serviceRecord(r viewmodels.Record) {
+	<section class="dashboard-wrapper" data-screen id={ "service-" + strconv.Itoa(r.ID) } hidden>
+		<a class="back-link" href="#content">← Service history</a>
+		<header class="detail-heading"><h1 class="dashboard-heading">{ r.Service }</h1><span class="green-chip">Completed</span><span>{ r.Label() }</span></header>
+		<div class="detail-columns split">
+			<article class="portal-card detail-box">
+				<div class="sunset feature"><h2>{ r.Model }</h2><span>{ r.Plate }</span></div>
+				if r.Issue!="" {
+					<h3>Reported issue</h3>
+					<p>{ r.Issue }</p>
+				}
+				<h3>Work completed</h3>
+				<p>{ r.Details }</p>
+				if r.Mechanic!="" {
+					<h3>Technician</h3>
+					<p>{ r.Mechanic }</p>
+				}
+				if r.RelatedInvoice!=nil && r.RelatedInvoice.Invoice!=nil {
+					<h3>Parts and services</h3>
+					for _,line:=range r.RelatedInvoice.Invoice.Items {
+						<p>{ line.Description } × { strconv.Itoa(line.Quantity) }</p>
+					}
+				}
+			</article>
+			<article class="portal-card detail-box">
+				<h2>Cost breakdown</h2>
+				if r.RelatedInvoice!=nil && r.RelatedInvoice.Invoice!=nil {
+					{{ inv := r.RelatedInvoice.Invoice }}
+					<dl class="detail-list">
+						<dt>Subtotal</dt>
+						<dd>{ viewmodels.Money(inv.Subtotal) }</dd>
+						if inv.Discount>0 {
+							<dt>Discount</dt>
+							<dd>− { viewmodels.Money(inv.Discount) }</dd>
+						}
+						<dt>Tax</dt>
+						<dd>{ viewmodels.Money(inv.Tax) }</dd>
+						<dt>Total</dt>
+						<dd>{ viewmodels.Money(r.Amount) }</dd>
+					</dl>
+					<span>{ inv.Number }</span>@paymentBadge(inv.Status)
+					<a class="portal-btn primary" href={ r.RelatedInvoice.URL() }>View invoice ↗</a>
+				} else {
+					<strong>{ viewmodels.Money(r.Amount) }</strong>
+				}
+			</article>
+		</div>
+	</section>
+}

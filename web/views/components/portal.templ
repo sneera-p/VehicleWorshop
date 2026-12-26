@@ -1,0 +1,41 @@
+package components
+
+templ PageHeader(title, subtitle string) {
+	<header class="portal-banner">
+		<div>
+			<h1 class="dashboard-heading">{ title }</h1>
+			if subtitle != "" {
+				<p class="dashboard-subheading">{ subtitle }</p>
+			}
+		</div>
+		{ children... }
+	</header>
+}
+
+templ Metric(label, value string) {
+	<article class="stat-card"><span class="stat-card-label">{ label }</span><strong class="stat-card-value">{ value }</strong></article>
+}
+
+templ DateRange() {
+	<label>From<input type="date" name="from"/></label>
+	<label>To<input type="date" name="to"/></label>
+	<span class="range-error" role="alert"></span>
+}
+
+templ Empty(title, note string) {
+	<div class="portal-empty">
+		<h2>{ title }</h2>
+		<p>{ note }</p>{ children... }
+	</div>
+}
+
+templ StaffDialog() {
+	<dialog class="desk-modal" aria-labelledby="desk-title">
+		<form class="portal-fields" id="desk-form">
+			<header><h2 id="desk-title"></h2><button type="button" aria-label="Close" class="portal-btn" data-close>×</button></header>
+			<div id="desk-fields"></div>
+			<p role="alert"></p>
+			<footer><button type="button" class="portal-btn" data-close>Close</button><button class="portal-btn primary" type="submit"></button></footer>
+		</form>
+	</dialog>
+}

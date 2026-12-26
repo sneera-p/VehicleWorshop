@@ -1,0 +1,92 @@
+package customer
+
+import (
+	"vwork/web/viewmodels"
+	"vwork/web/views/components"
+	"vwork/web/views/layouts"
+)
+
+templ Profile(layout viewmodels.CustomerLayout) {
+	@layouts.Customer(layout, "profile") {
+		<div class="dashboard-wrapper">
+			@components.PageHeader(layout.Path("My profile", "Profile"), "")
+			<form id="profile" class="portal-card portal-fields" novalidate>
+				<header>
+					<span class="topbar-user-avatar">{ layout.Initial() }</span>
+					<h2 class="profile-user">{ layout.DisplayName }</h2>
+					if !layout.Staff() {
+						<span data-profile-email>{ layout.Email }</span>
+					}
+				</header>
+				if !layout.Staff() {
+					<h2>Personal details</h2>
+				}
+				<label>Full name<input name="fullName" required maxlength="80" autocomplete="name" value={ layout.DisplayName } aria-describedby="fullName-error"/><span id="fullName-error"></span></label>
+				<label>Email address<input name="email" type="email" required maxlength="150" autocomplete="email" value={ layout.Email } aria-describedby="email-error"/><span id="email-error"></span></label>
+				<label>Mobile number<input name="phone" type="tel" autocomplete="tel" required maxlength="20" value={ layout.Mobile } aria-describedby="phone-error" placeholder="07XXXXXXXX"/><span id="phone-error"></span></label>
+				<label>Address<input name="address" value={ layout.Address } maxlength="160" autocomplete="street-address" aria-describedby="address-error"/><span id="address-error"></span></label>
+				<p role="status"></p>
+				<footer><button type="reset" class="portal-btn">Cancel</button><button type="submit" disabled class="portal-btn primary">Save changes</button></footer>
+			</form>
+			<p class="preview-note">{ layout.Path("Changes are saved in this tab only.", "Password changes are unavailable in this preview.") }</p>
+		</div>
+		if !layout.Staff() {
+			<aside class="context-rail">
+				<div class="side-card">
+					<h2>Account settings</h2>
+					<nav class="account-links">
+						<a href="#content" aria-current="page">Personal details</a>
+						<a href="#security">Security</a>
+						<a href="#notifications">Notifications</a>
+					</nav>
+				</div>
+				<div class="side-card">@vehicleList(layout.Vehicles)</div>
+				@workshop(layout)
+			</aside>
+			<section data-screen id="security" class="dashboard-wrapper" hidden>
+				<a href="#content" class="back-link">← My profile</a>
+				<h1 class="dashboard-heading">Security</h1>
+				<div class="detail-columns split">
+					<form id="password-change" class="portal-card detail-box portal-fields" method="post">
+						<h2>Change password</h2>
+						<p>Use sample passwords only. This form checks your entries without changing your account.</p>
+						<label>Current password<input id="current-password" type="password" required autocomplete="current-password"/></label>
+						<label>New password<input id="new-password" type="password" required autocomplete="new-password"/></label>
+						<label>Confirm new password<input id="repeat-password" type="password" required autocomplete="new-password"/></label>
+						<p role="status"></p>
+						<footer><button class="portal-btn" type="reset">Clear</button><button class="portal-btn primary" type="submit" disabled>Check passwords</button></footer>
+					</form>
+					<article class="portal-card detail-box">
+						<h2>Account access</h2>
+						<p>Contact the workshop to request a password reset or report an unfamiliar sign-in.</p>
+						if layout.WorkshopPhone!="" {
+							<a class="back-link" href={ "tel:" + layout.WorkshopPhone }>{ layout.WorkshopPhone }</a>
+						}
+						<button type="button" class="portal-btn" id="account-logout">Log out of this session</button>
+					</article>
+				</div>
+			</section>
+			<section data-screen id="notifications" class="dashboard-wrapper" hidden>
+				<a href="#content" class="back-link">← My profile</a>
+				<h1 class="dashboard-heading">Notifications</h1>
+				<div class="detail-columns split">
+					<article class="portal-card detail-box">
+						<div class="notice-filters">
+							<button type="button" aria-pressed="true" data-notices="all">All</button>
+							<button type="button" aria-pressed="false" data-notices="unread">Unread</button>
+							<select aria-label="Filter updates">
+								<option value="">All updates</option>
+								<option value="appointments">Appointments</option>
+								<option value="invoices">Invoices</option>
+								<option value="service">Service updates</option>
+							</select>
+						</div>
+						<div id="notice-inbox"></div>
+						<p role="status" data-no-updates hidden>No matching notifications.</p>
+					</article>
+					<aside class="context-rail">@currentVisit(layout.CurrentService) @nextVisit(layout.Visits) @workshop(layout)</aside>
+				</div>
+			</section>
+		}
+	}
+}

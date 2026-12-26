@@ -39,6 +39,14 @@ func CreateServer(port string, static fs.FS) (*http.Server, error) {
 		CsrfProtect: csrfprotect,
 	})
 
+	controllers.RegisterCustomerController(
+		mux,
+		controllers.CustomerDeps{
+			Logger:      logger,
+			CsrfProtect: csrfprotect,
+		},
+	)
+
 	return &http.Server{
 		Addr:              net.JoinHostPort("", port),
 		Handler:           mux,

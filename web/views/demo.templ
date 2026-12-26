@@ -7,8 +7,8 @@ templ Demo(name string) {
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 			<title>Demo</title>
-			<link rel="stylesheet" href={ staticFile("css/demo.css") }/>
-			<script type="module" src={ staticFile("ts/demo.ts") }></script>
+			<link rel="stylesheet" href={ StaticFile("css/demo.css") }/>
+			<script type="module" src={ StaticFile("ts/demo.ts") }></script>
 		</head>
 		<body>
 			<h1>Hello { name } from here</h1>

@@ -1,0 +1,65 @@
+package customer
+
+import (
+	"strconv"
+	"vwork/web/viewmodels"
+)
+
+templ workshop(layout viewmodels.CustomerLayout) {
+	if layout.WorkshopStatus!="" {
+		<a class="workshop-hours" href={ "tel:" + layout.WorkshopPhone }><span></span>{ layout.WorkshopStatus }</a>
+	}
+}
+
+templ vehicleList(vehicles []viewmodels.Vehicle) {
+	<section class="garage">
+		<h2>My vehicles</h2>
+		for _,v:=range vehicles {
+			<a class="garage-row" data-garage-id={ strconv.Itoa(v.ID) } href={ "/customer/vehicles#vehicle-" + strconv.Itoa(v.ID) }>
+				@carIcon()
+				<span>
+					<strong>{ v.Model }</strong>
+					if v.InService {
+						<small class="in-shop">In service</small>
+					} else {
+						<small>Available</small>
+					}
+				</span><span aria-hidden="true">›</span>
+			</a>
+		}
+		<a class="back-link" href="/customer/vehicles">Manage vehicles →</a>
+	</section>
+}
+
+templ carIcon() {
+	<svg class="car-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M5 10l1.6-5h10.8l1.6 5M4 18v2m16-2v2M3 17v-5l2-2h14l2 2v5H3Zm3-4h2m8 0h2"></path>
+	</svg>
+}
+
+templ currentVisit(s *viewmodels.Service) {
+	if s!=nil {
+		<article class="side-card current-visit">
+			<h2>@carIcon() Current service</h2>
+			<strong>{ s.VehicleName }</strong><span>{ s.LicensePlate }</span>
+			<small>{ s.Status }</small>
+			<a class="portal-btn primary" href="/customer/overview#tracking">Track service ↗</a>
+		</article>
+	}
+}
+
+templ nextVisit(items []viewmodels.AppointmentEntry) {
+	<div hidden id="scheduled">
+		for _,item:=range items {
+			if item.Category()=="upcoming" || item.Category()=="pending" {
+				<span data-vehicle={ appointmentCaption(item) } data-key={ strconv.Itoa(item.ID) } data-day={ item.Date.Format("2006-01-02") } data-time={ item.Time }></span>
+			}
+		}
+	</div>
+	<article class="side-card next-visit">
+		<h2>@dashboardIcon("calendar") Next appointment</h2>
+		<strong data-next>None scheduled</strong>
+		<span data-next-time></span><span data-next-vehicle></span>
+		<a href="/customer/appointments" class="portal-btn primary">View appointments ↗</a>
+	</article>
+}
