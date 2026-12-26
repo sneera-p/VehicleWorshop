@@ -1,0 +1,196 @@
+.record-metrics {
+   display: grid;
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   gap: 1px;
+   background: var(--color-surface-border);
+   border: 1px solid var(--color-surface-border);
+   border-radius: var(--radius-lg);
+   overflow: hidden;
+}
+.record-metrics .stat-card {
+   border: 0;
+   border-radius: 0;
+   gap: 0.5rem;
+   padding: 1rem 1.25rem;
+}
+.record-metrics .stat-card-value {
+   font-size: clamp(1rem, 2vw, 1.45rem);
+   overflow-wrap: anywhere;
+}
+.record-scroll,
+.line-items {
+   overflow: auto;
+}
+.record-scroll {
+   max-height: 28rem;
+}
+.portal-table {
+   width: 100%;
+   text-align: left;
+   border-spacing: 0;
+   font-size: 0.875rem;
+   line-height: 1.5;
+}
+.portal-table :is(th, td) {
+   padding: .875rem 1rem;
+   border-bottom: 1px solid #e2e8f0;
+   background: white;
+}
+.portal-table thead th {
+   background: #f8fafc;
+   color: #475569;
+   text-transform: uppercase;
+   font-size: 0.72rem;
+   letter-spacing: 0.055em;
+}
+.record-scroll th {
+   position: sticky;
+   top: 0;
+   z-index: 2;
+}
+.record-scroll :is(th, td):last-child {
+   position: sticky;
+   right: 0;
+   border-left: 1px solid #e2e8f0;
+   white-space: nowrap;
+}
+.record-scroll th:last-child {
+   z-index: 3;
+}
+.record-scroll td {
+   min-width: 6rem;
+}
+.record-scroll td:first-child,
+.numeric {
+   white-space: nowrap;
+}
+.record-scroll .portal-link {
+   min-height: 40px;
+}
+.record-scroll .portal-link + a {
+   margin-left: 0.5rem;
+}
+.record-scroll summary {
+   cursor: pointer;
+   font-weight: 600;
+   color: #c2410c;
+}
+.record-scroll details p {
+   width: min(14rem, 44vw);
+   white-space: normal;
+   overflow-wrap: anywhere;
+}
+.record-caption {
+   padding: 1rem;
+   color: #475569;
+   font-size: 0.875rem;
+}
+.record-plate {
+   display: inline-block;
+   margin-top: 0.25rem;
+   font: 600 0.8rem var(--font-mono);
+   white-space: nowrap;
+   background: #f1f5f9;
+   border-radius: 0.35rem;
+   padding: 0.25rem 0.45rem;
+}
+.numeric,
+.statement dd {
+   text-align: right;
+   font-variant-numeric: tabular-nums;
+}
+.payment {
+   display: inline-block;
+   padding: 0.35rem 0.65rem;
+   color: #92400e;
+   background: #fef3c7;
+   border-radius: 1rem;
+   font-size: 0.78rem;
+   font-weight: 700;
+   white-space: nowrap;
+}
+.payment[data-state='Paid'] {
+   color: #166534;
+   background: #dcfce7;
+}
+.payment[data-state='Overdue'] {
+   color: #991b1b;
+   background: #fee2e2;
+}
+@media (max-width: 700px) {
+   .record-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
+   .record-metrics .stat-card {
+      padding: 0.85rem;
+      min-height: 0;
+   }
+   .record-metrics article:last-child {
+      grid-column: 1/-1;
+   }
+   .portal-table :is(th, td) {
+      padding: 0.7rem;
+   }
+   .record-scroll td:last-child {
+      min-width: 0;
+   }
+   .record-scroll {
+      max-height: none;
+      overflow: visible;
+   }
+   .record-scroll .portal-table thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+   }
+   .record-scroll .portal-table,
+   .record-scroll .portal-table tbody,
+   .record-scroll .portal-table tr {
+      display: block;
+   }
+   .record-scroll .portal-table tr {
+      border-top: 1px solid #e2e8f0;
+      padding: 0.65rem 1rem;
+   }
+   .record-scroll .portal-table tbody tr td {
+      position: static;
+      display: grid;
+      grid-template-columns: 5.2rem minmax(0, 1fr);
+      gap: 0.5rem;
+      align-items: baseline;
+      border: none;
+      padding: 0.28rem 0;
+      min-width: 0;
+      box-shadow: none;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+   }
+   .record-scroll .portal-table td::before {
+      content: attr(data-label);
+      color: #475569;
+      font-size: 0.78rem;
+      font-weight: 500;
+   }
+   .record-scroll .portal-table td:last-child::before {
+      content: none;
+   }
+   .record-scroll .portal-table tbody tr td:last-child {
+      grid-template-columns: 1fr;
+      padding-top: 0.6rem;
+   }
+   .record-scroll .portal-table .payment {
+      justify-self: start;
+   }
+   .record-scroll td:last-child .portal-link {
+      border: 1px solid #fed7aa;
+      border-radius: 0.6rem;
+      background: #fff7ed;
+   }
+   .record-scroll details p { width: auto; }
+   .record-scroll td[data-label="Invoice"] a { justify-self: start; min-height: 0; }
+   .record-scroll summary { padding-block: .6rem; }
+   .record-scroll td[data-label="Amount"] { font-weight: 700; }
+}

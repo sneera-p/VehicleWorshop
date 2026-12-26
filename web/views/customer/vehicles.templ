@@ -1,0 +1,161 @@
+package customer
+
+import (
+	"net/url"
+	"strconv"
+	"strings"
+	"vwork/web/viewmodels"
+	"vwork/web/views"
+	"vwork/web/views/components"
+	"vwork/web/views/layouts"
+)
+
+// Sample photos use the asset manifest. Uploaded photos use their own URLs.
+func vehiclePhoto(src string) string {
+	if strings.HasPrefix(src, "img/vehicles/") {
+		url, err := views.StaticFile(src)
+		if err != nil {
+			return ""
+		}
+		return url
+	}
+	return src
+}
+
+templ Vehicles(data viewmodels.Vehicles) {
+	@layouts.Customer(data.Layout, "vehicles") {
+		<div class="dashboard-wrapper">
+			<header class="vehicles-header">
+				<h1 class="dashboard-heading">My vehicles</h1>
+				<p data-vehicle-count>
+					if len(data.Vehicles)==1 {
+						1 vehicle
+					} else {
+						{ strconv.Itoa(len(data.Vehicles))+" vehicles" }
+					}
+				</p>
+			</header>
+			<div id="vehicles-empty" tabindex="-1" hidden?={ len(data.Vehicles) > 0 }>
+				@components.Empty("No vehicles registered yet", "Your vehicles will appear here once added by the workshop.") {
+					<a class="portal-link" href={ "tel:" + data.Layout.WorkshopPhone }>Contact workshop</a>
+				}
+			</div>
+			if len(data.Vehicles) > 0 {
+				<form id="vehicle-search" role="search">
+					<div class="vehicle-search-field">
+						<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<circle cx="10.5" cy="10.5" r="7"></circle>
+							<path stroke-linecap="round" d="m16 16 5 5"></path>
+						</svg>
+						<input type="search" name="plate" placeholder="Search by model or plate" aria-label="Search vehicles by number or model"/>
+						<button type="button" aria-label="Clear search" title="Clear search" hidden>
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+								<path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"></path>
+							</svg>
+						</button>
+					</div>
+					<select aria-label="Vehicle status" name="status">
+						<option value="">All statuses</option>
+						<option value="in-service">In service</option>
+						<option value="available">Available</option>
+					</select>
+					<span role="status"></span>
+					<button type="reset" class="portal-link" hidden>Clear filters</button>
+				</form>
+			}
+			<section class="vehicles-grid" aria-label="My Vehicles List">
+				for _, vehicle := range data.Vehicles {
+					@vehicleCard(vehicle)
+				}
+			</section>
+		</div>
+		<aside class="context-rail">
+			@currentVisit(data.Layout.CurrentService)
+			@nextVisit(data.Layout.Visits)
+			@workshop(data.Layout)
+		</aside>
+		for _,v:=range data.Vehicles {
+			@vehicleDetails(v)
+		}
+		@removeVehicleDialog()
+	}
+}
+
+templ vehicleCard(vehicle viewmodels.Vehicle) {
+	<article
+		class="vehicle-card"
+		data-vehicle-id={ strconv.Itoa(vehicle.ID) }
+		data-in-service={ strconv.FormatBool(vehicle.InService) }
+		data-mileage={ vehicle.Mileage }
+		data-vin={ vehicle.VIN }
+	>
+		<header class="vehicle-card-topbar">
+			<span class="vehicle-status">
+				if vehicle.InService {
+					In service
+				} else {
+					Available
+				}
+			</span>
+			<details class="vehicle-actions">
+				<summary aria-label={ "Actions for " + vehicle.LicensePlate }>
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<circle cx="4" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="20" cy="12" r="1.8"></circle>
+					</svg>
+				</summary>
+				<button type="button" data-remove-vehicle aria-haspopup="dialog" aria-controls="remove-vehicle-dialog">Remove vehicle</button>
+			</details>
+		</header>
+		<div class="vehicle-card-media">
+			{{ image := vehiclePhoto(vehicle.Image) }}
+			if image!="" {
+				<img
+					src={ image }
+					alt={ vehicle.Model }
+					class="vehicle-image"
+					loading="lazy"
+					if vehicle.ImageCredit != "" {
+						title={ vehicle.ImageCredit }
+					}
+				/>
+			}
+			<div class="vehicle-placeholder" hidden?={ image!="" }>
+				<svg width="112" viewBox="0 0 100 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true">
+					<path d="M13 28l8-18q1-4 7-4h44q6 0 7 4l8 18 6 7v22H80v-7H20v7H7V35zM13 28h74M17 38h13m40 0h13M36 43h28"></path>
+				</svg>
+				<span>Photo unavailable</span>
+			</div>
+		</div>
+		<h2 class="vehicle-card-title">{ vehicle.Model }</h2>
+		<p class="license-plate-badge">{ vehicle.LicensePlate }</p>
+		<p class="vehicle-specs">
+			if vehicle.TrimBadge!="" {
+				<span>{ vehicle.TrimBadge }</span>
+			}
+			if vehicle.Mileage!="" {
+				<span>{ vehicle.Mileage }</span>
+			}
+		</p>
+		<footer class="vehicle-card-footer">
+			<a class="vehicle-text-link" href={ "#vehicle-" + strconv.Itoa(vehicle.ID) }>View details ↗</a>
+			<a class="vehicle-text-link" href={ "/customer/history?plate=" + url.QueryEscape(vehicle.LicensePlate) }>Service history</a>
+			if vehicle.InService {
+				<a class="portal-btn" href="/customer/overview#tracking">Track service</a>
+			} else {
+				<a class="portal-btn" href={ "/customer/appointments/book?vehicle_id=" + strconv.Itoa(vehicle.ID) }>Book appointment</a>
+			}
+		</footer>
+	</article>
+}
+
+templ removeVehicleDialog() {
+	<dialog class="vehicle-details-dialog" id="remove-vehicle-dialog" aria-labelledby="remove-vehicle-title" aria-describedby="remove-vehicle-note">
+		<h2 id="remove-vehicle-title">Remove <span></span>?</h2>
+		<p id="remove-vehicle-note">This removes the vehicle from your list in this tab. Existing appointments, service and repair history stay unchanged.</p>
+		<p role="alert"></p>
+		<form method="dialog">
+			<button class="portal-btn" type="submit" autofocus>Cancel</button>
+			<button class="portal-btn primary" type="button">Remove vehicle</button>
+		</form>
+	</dialog>
+}

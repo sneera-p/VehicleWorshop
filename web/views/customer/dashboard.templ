@@ -1,0 +1,157 @@
+package customer
+
+import (
+	"strconv"
+	"strings"
+	"time"
+	"vwork/web/viewmodels"
+	"vwork/web/views/layouts"
+)
+
+templ Dashboard(data viewmodels.Dashboard) {
+	@layouts.Customer(data.Layout, "dashboard") {
+		<div class="dashboard-wrapper">
+			<h1 class="dashboard-heading">Overview</h1>
+			<div class="garage-overview">
+				<section class="sunset welcome">
+					<h2 data-greeting>{ data.Greeting() }</h2>
+					<p data-today>{ time.Now().Format("Monday, 2 January 2006") }</p>
+					<label class="vehicle-picker">
+						@carIcon()
+						<span class="vehicle-caption" aria-hidden="true"><strong></strong><small></small></span><span aria-hidden="true">⌄</span>
+						<select aria-label="Select vehicle" id="overview-car">
+							for _,v:=range data.Layout.Vehicles {
+								<option data-model={ v.Model } data-plate={ v.LicensePlate } value={ strconv.Itoa(v.ID) } selected?={ v.InService }>{ v.Model + " · " + v.LicensePlate }</option>
+							}
+						</select>
+					</label>
+					<a id="overview-details" href="/customer/vehicles">View vehicle ↗</a>
+				</section>
+				@vehicleList(data.Layout.Vehicles)
+			</div>
+			@serviceStatus(data.CurrentService)
+			@recentActivity(data.RecentActivity)
+		</div>
+		<aside class="context-rail">
+			@nextVisit(data.Appointments)
+			@summary(data.Stats)
+			@workshop(data.Layout)
+		</aside>
+		@tracking(data.CurrentService)
+	}
+}
+
+func appointmentCaption(item viewmodels.AppointmentEntry) string {
+	return strings.Trim(strings.TrimSpace(item.Vehicle)+" · "+strings.TrimSpace(item.Service), " ·")
+}
+
+templ summary(stats viewmodels.DashboardStats) {
+	<section class="side-card dashboard-summary">
+		<a href="/customer/invoices?status=Outstanding" class="outstanding-invoice">
+			<h2>
+				@dashboardIcon("invoice")
+				if stats.UnpaidInvoiceCount != nil && *stats.UnpaidInvoiceCount == 1 {
+					Outstanding invoice
+				} else {
+					Outstanding balance
+				}
+			</h2>
+			<strong>{ stats.InvoiceLabel() }</strong>
+			if stats.UnpaidInvoiceCount != nil {
+				if *stats.UnpaidInvoiceCount == 1 {
+					<span class="due">Unpaid</span>
+				} else if *stats.UnpaidInvoiceCount > 1 {
+					<span class="due">{ strconv.Itoa(*stats.UnpaidInvoiceCount) } unpaid</span>
+				} else {
+					<span>All paid</span>
+				}
+			}
+			<span class="view-invoice">View invoices ↗</span>
+		</a>
+	</section>
+}
+
+templ serviceStatus(service *viewmodels.Service) {
+	<article id="current-service" class="portal-card dashboard-card">
+		<div class="card-header-bar">
+			<h2>Service progress</h2>
+			if service != nil {
+				<span class="status-chip-progress">
+					<span class="dot-indicator"></span>
+					<span>{ service.Status }</span>
+				</span>
+			}
+		</div>
+		if service == nil {
+			<p class="card-sub-title">There is no active service for your vehicles.</p>
+		} else {
+			<div class="vehicle-info-bar">
+				<svg class="vehicle-info-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+					<path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 100-4 2 2 0 000 4zm8 0a2 2 0 100-4 2 2 0 000 4z"></path>
+					<path stroke-linecap="round" stroke-linejoin="round" d="M3 13h1m16 0h1M5 13l1.5-5.5a2 2 0 011.92-1.5h7.16a2 2 0 011.92 1.5L19 13M5 13v4a1 1 0 001 1h1m10 0h1a1 1 0 001-1v-4M5 13h14"></path>
+				</svg>
+				<span class="vehicle-name-label">{ service.VehicleName }</span>
+				<span class="license-plate-badge" title="Vehicle License Plate">
+					{ service.LicensePlate }
+				</span>
+			</div>
+			<p class="card-sub-title">{ service.Description }</p>
+			@progressList(service, false)
+			<a class="back-link" href="#tracking">Track service →</a>
+		}
+	</article>
+}
+
+templ recentActivity(activities []viewmodels.Activity) {
+	<article class="portal-card dashboard-card" aria-labelledby="activity-heading">
+		<header class="card-header-bar">
+			<h2 id="activity-heading" class="card-main-title">Recent activity</h2>
+			<a href="/customer/history" class="activity-header-link">View history <span aria-hidden="true">→</span></a>
+		</header>
+		if len(activities) == 0 {
+			<p class="card-sub-title">No recent activity.</p>
+		} else {
+			<div class="activity-timeline" role="list">
+				for _, activity := range activities {
+					<div class="activity-item" role="listitem">
+						<div class="activity-icon-circle">
+							switch  {
+								case strings.HasPrefix(activity.Link, "/customer/appointments"):
+									@dashboardIcon("calendar")
+								case strings.HasSuffix(activity.Link, "#current-service"):
+									@dashboardIcon("service")
+								default:
+									@dashboardIcon("report")
+							}
+						</div>
+						<div class="activity-content">
+							if activity.Link != "" {
+								<a class="activity-title" href={ activity.Link }>{ activity.Title }</a>
+							} else {
+								<span class="activity-title">{ activity.Title }</span>
+							}
+							<span class="activity-time">{ activity.Vehicle }</span><span class="activity-time">{ activity.TimeLabel }</span>
+						</div>
+					</div>
+				}
+			</div>
+		}
+	</article>
+}
+
+templ dashboardIcon(kind string) {
+	<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+		switch kind {
+			case "calendar":
+				<rect x="3" y="5" width="18" height="16" rx="2"></rect>
+				<path d="M7 3v4m10-4v4M3 10h18"></path>
+			case "invoice":
+				<path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 4h4"></path>
+			case "service":
+				<path d="M21 7a6 6 0 0 1-8 7L6 21a2.1 2.1 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4z"></path>
+			default:
+				<rect x="9" y="2" width="6" height="4" rx="1"></rect>
+				<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 14l2 2 4-5"></path>
+		}
+	</svg>
+}
