@@ -1,0 +1,84 @@
+package customer
+
+import (
+	"vwork/web/viewmodels"
+	"vwork/web/views/layouts"
+)
+
+templ payLink(row viewmodels.Record) {
+	if row.Balance()>0 {
+		<a class="portal-btn primary" href={ row.URL() + "/pay" } aria-label={ "Pay " + row.Invoice.Number + " by card" }>Pay by card</a>
+	}
+}
+
+templ Checkout(layout viewmodels.CustomerLayout, row viewmodels.Record, cards map[string]string, receipt, declined bool) {
+	@layouts.Customer(layout, "records") {
+		<div class="checkout">
+			<a class="portal-link" href={ row.URL() }>← Back to invoice</a>
+			<section class="portal-card">
+				if receipt {
+					<span class="result-icon">✓</span>
+					<h1>Payment successful</h1>
+				} else if declined {
+					<span class="result-icon declined">×</span>
+					<h1>Card declined</h1>
+					<p role="alert">Payment was unsuccessful. Choose another card to try again.</p>
+				} else {
+					<h1>Pay by card</h1>
+				}
+				if layout.CSRF=="" {
+					<p>Simulated payment. No money will be charged.</p>
+				}
+				<dl>
+					<dt>Invoice</dt>
+					<dd>{ row.Invoice.Number }</dd>
+					<dt>Vehicle</dt>
+					<dd>{ row.Model }<br/>{ row.Plate }</dd>
+					<dt>Service</dt>
+					<dd>{ row.Service }</dd>
+					if receipt {
+						<dt>Reference</dt>
+						<dd>{ row.Invoice.Reference }</dd>
+						<dt>Amount paid</dt>
+						<dd>{ viewmodels.Money(row.Amount-row.Invoice.PaidAmount) }</dd>
+					} else {
+						<dt>Amount due</dt>
+						<dd>{ viewmodels.Money(row.Balance()) }</dd>
+					}
+				</dl>
+				if receipt {
+					<a class="portal-btn primary" href="/customer/invoices">View invoices</a>
+				} else {
+					<form method="post" action={ row.URL() + "/pay" }>
+						<fieldset>
+							<input type="hidden" name="_csrf" value={ layout.CSRF }/>
+							<legend>Choose a card</legend>
+							for token,label:=range cards {
+								<label><input type="radio" name="card" value={ token } required/>{ label }</label>
+							}
+						</fieldset>
+						<footer><a class="portal-btn" href={ row.URL() }>Cancel</a><button type="submit" class="portal-btn primary">Pay { viewmodels.Money(row.Balance()) }</button></footer>
+					</form>
+				}
+			</section>
+		</div>
+		<aside class="context-rail">
+			<section class="side-card sunset">
+				if receipt {
+					<h2>Amount paid</h2>
+					<strong>{ viewmodels.Money(row.Amount-row.Invoice.PaidAmount) }</strong>
+				} else {
+					<h2>Balance due</h2>
+					<strong>{ viewmodels.Money(row.Balance()) }</strong>
+				}
+				<span>{ row.Invoice.Number }</span>
+			</section>
+			<section class="side-card">
+				<h2>Invoice actions</h2>
+				<a class="portal-btn" href={ row.URL() + "/print?print=1" } target="_blank" rel="noopener">Print / Save PDF</a>
+				<a class="back-link" href="/customer/invoices">All invoices →</a>
+			</section>
+			@workshop(layout)
+		</aside>
+	}
+}

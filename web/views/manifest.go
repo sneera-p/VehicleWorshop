@@ -26,8 +26,8 @@ func readManifest(dir fs.FS) (manifest, error) {
 	return m, nil
 }
 
-// staticFile maps a path under web/static to its hashed public URL.
-func staticFile(src string) (string, error) {
+// StaticFile maps a path under web/static to its hashed public URL.
+func StaticFile(src string) (string, error) {
 	m, err := static.manifest()
 	if err != nil {
 		return "", err

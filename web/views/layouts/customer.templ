@@ -1,0 +1,94 @@
+package layouts
+
+import "vwork/web/viewmodels"
+import "vwork/web/views"
+import "vwork/web/views/components"
+
+templ Customer(layout viewmodels.CustomerLayout, page string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<meta name="csrf-token" content={ layout.CSRF }/>
+			<title>{ layout.Title }</title>
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href={ views.StaticFile("css/layouts/customer.css") }/>
+			<link rel="stylesheet" href={ views.StaticFile("css/customer/" + page + ".css") }/>
+			<link rel="stylesheet" href={ views.StaticFile("css/layouts/portal.css") }/>
+			<script type="module" src={ views.StaticFile("ts/layouts/customer.ts") }></script>
+			<script type="module" src={ views.StaticFile("ts/customer/" + page + ".ts") }></script>
+		</head>
+		<body data-page={ page } data-portal={ layout.Variant("customer", "frontdesk", "technician") }>
+			<a class="portal-btn skip-link" href="#content">Skip to content</a>
+			<div class="customer-layout-wrapper">
+				<div id="mobile-backdrop" class="mobile-backdrop"></div>
+				@components.Sidebar(layout, "")
+				<div class="portal-main-area">
+					@components.Header(layout)
+					<main class="portal-content-body" id="content" tabindex="-1">
+						{ children... }
+					</main>
+				</div>
+			</div>
+			<dialog
+				id="logout-confirm-dialog"
+				class="logout-confirm-dialog"
+				aria-labelledby="logout-confirm-title"
+				aria-describedby="logout-confirm-desc"
+			>
+				<div class="logout-dialog-body">
+					<button type="button" class="logout-dialog-close" id="logout-close-btn" aria-label="Close confirmation dialog">
+						<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+						</svg>
+					</button>
+					<div class="logout-icon-wrapper">
+						<svg width="26" height="26" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+						</svg>
+					</div>
+					<div class="logout-dialog-content">
+						<h2 id="logout-confirm-title" class="logout-dialog-title">
+							if layout.CSRF=="" {
+								{ layout.Path("Log out?", "End preview?") }
+							} else {
+								{ layout.Path("Sign out?", "Sign Out of PISTONA?") }
+							}
+						</h2>
+						<p id="logout-confirm-desc" class="logout-dialog-desc">
+							if layout.CSRF=="" {
+								{ layout.Path("This clears changes in this tab and resets simulated card payments across tabs.","This clears this role’s profile and notifications. It also resets shared workshop jobs, parts, check-ins and payment records for both staff previews in this tab.") }
+							} else {
+								Are you sure you want to end your session? You will need to sign in again to access your vehicles and appointments.
+							}
+						</p>
+					</div>
+					<div class="logout-dialog-actions">
+						<button type="button" class="btn-logout-cancel" id="logout-cancel-btn">
+							if layout.CSRF=="" {
+								{ layout.Path("Stay logged in", "Keep preview") }
+							} else {
+								Stay Logged In
+							}
+						</button>
+						<button type="button" class="btn-logout-confirm" id="logout-confirm-btn">
+							<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+								<path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+							</svg>
+							<span>
+								if layout.CSRF=="" {
+									{ layout.Path("Log out", "End preview") }
+								} else {
+									Yes, Sign Out
+								}
+							</span>
+						</button>
+					</div>
+				</div>
+			</dialog>
+		</body>
+	</html>
+}
